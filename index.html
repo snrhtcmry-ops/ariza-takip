@@ -91,10 +91,11 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
   <header class="header">
     <div class="brand">
       <img src="burakcanlogo.png" alt="Burak Can Gourmet Logosu" class="brand-logo">
-      <h1>🛠️ Fabrika Teknik Servis & Arıza Takip</h1>
+      <h1>BOTS · Bakım Onarım Takip Sistemi</h1>
     </div>
     <div class="nav">
-      <button class="navbtn active" data-sec="form-section" onclick="showSection('form-section')">＋ Arıza Bildir</button>
+      <button class="navbtn active" data-sec="home-section" onclick="showSection('home-section')">⌂ Ana Menü</button>
+      <button class="navbtn" data-sec="form-section" onclick="showSection('form-section')">＋ Arıza Bildir</button>
       <button class="navbtn" data-sec="bakim-menu-section" onclick="showSection('bakim-menu-section')">▤ Bakım Panosu</button>
       <button class="navbtn" data-sec="kalite-section" onclick="showSection('kalite-section')">✓ Kalite <span id="kaliteBadgeCount" class="pill-count">0</span></button>
       <button class="navbtn" data-sec="sts-section" onclick="showSection('sts-section')">STS · Sipariş Takip</button>
@@ -110,6 +111,7 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
     <div class="card-title">Bakım Panosu · Menü</div>
     <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
       <button class="btn" onclick="showSection('pano-section')">Arıza Bildirimleri</button>
+      <button class="btn" onclick="openMachineHistory()">Makine Geçmişi</button>
       <button class="btn" onclick="openDocumentList('electrical')">Elektrik Projeleri ve Şemaları</button>
       <button class="btn" onclick="openDocumentList('manuals')">Servis Manüelleri</button>
       <button class="btn" onclick="showSection('planli-excel-section')">Planlı Bakım Listesi Excel</button>
@@ -150,10 +152,31 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
   <section id="dis-talep-section" class="card hidden">
     <div class="card-title">Arıza ve Bakım Dışı Talepler</div>
   </section>
-  <section id="form-section" class="card">
+  <section id="home-section" class="card">
+    <div class="card-title">BOTS Ana Menü</div>
+    <p>Güncel iş özeti ve işlemler</p>
+    <div class="bots-home-grid">
+      <button class="bots-home-card" onclick="showSection('form-section')"><strong>Arıza Bildirim Sistemi</strong><span>Açık arıza</span><b id="home-fault-count">—</b></button>
+      <button class="bots-home-card" onclick="showSection('bakim-menu-section')"><strong>Bakım Panosu</strong><span>Arıza ve bakım dokümanları</span></button>
+      <button class="bots-home-card" onclick="showSection('sts-section')"><strong>STS · Sipariş Takip</strong><span>Açık sipariş</span><b id="home-order-count">—</b></button>
+      <button class="bots-home-card" onclick="showSection('tbts-section')"><strong>DSTS · Dış Servis</strong><span>Açık dış servis kaydı</span><b id="home-service-count">—</b></button>
+      <button class="bots-home-card" onclick="handleReportNav()"><strong>Rapor & Excel</strong></button>
+      <button class="bots-home-card" onclick="showSection('kalite-section')"><strong>Kalite</strong></button>
+      <button class="bots-home-card" onclick="showSection('dis-talep-section')"><strong>Arıza ve Bakım Dışı Talepler</strong><span>Toplam talep</span><b id="home-request-count">—</b></button>
+    </div>
+  </section>
+  <section id="machine-history-section" class="card hidden">
+    <div class="card-title">Makine Geçmişi</div>
+    <button class="btn small" onclick="showSection('bakim-menu-section')">← Bakım Menüsü</button>
+    <div class="group" style="margin-top:16px"><label for="machine-history-search">Makine / ekipman adı veya numarası</label>
+    <input class="input" id="machine-history-search" placeholder="Örn: M-104 veya Dolum Hattı"></div>
+    <div id="machine-history-results">Makine / ekipman adı veya numarası girin.</div>
+  </section>
+  <section id="form-section" class="card hidden">
     <div class="card-title">Yeni Arıza Bildirimi</div>
     <form id="arizaForm" onsubmit="handleFormSubmit(event)">
       <div class="group"><label for="lokasyonInput">Bölüm / Makine / Lokasyon</label><input class="input" id="lokasyonInput" required list="lokasyonHafiza" placeholder="Örn: DOLUM HATTI 3" oninput="formatUpper(this)"><datalist id="lokasyonHafiza"></datalist></div>
+      <div class="group"><label for="ekipmanNoInput">Makine / Ekipman No (isteğe bağlı)</label><input class="input" id="ekipmanNoInput" placeholder="Örn: M-104 / PANO-12"></div>
       <div class="group"><label for="bildirenInput">Bildiren kişi (en az 4 karakter)</label><input class="input" id="bildirenInput" required minlength="4" list="bildirenHafiza" placeholder="Ad Soyad" oninput="formatUpper(this)"><datalist id="bildirenHafiza"></datalist></div>
       <div class="group"><label for="aciklamaInput">Arıza açıklaması</label><textarea id="aciklamaInput" required spellcheck="true" placeholder="Arızayı ve bulunduğu noktayı anlaşılır şekilde açıklayınız…"></textarea></div>
       <div class="group"><label>Fotoğraf (isteğe bağlı, en fazla 2 adet)</label><div class="row"><div class="photo-box" onclick="triggerPhotoUpload(1)"><span id="p1-text">📷 Fotoğraf 1</span><img id="p1-img" class="hidden"><button type="button" id="p1-remove" class="hidden" onclick="removePhoto(event,1)">×</button><input id="photo1" type="file" accept="image/*" hidden onchange="handlePhotoSelect(this,1)"></div><div class="photo-box" onclick="triggerPhotoUpload(2)"><span id="p2-text">📷 Fotoğraf 2</span><img id="p2-img" class="hidden"><button type="button" id="p2-remove" class="hidden" onclick="removePhoto(event,2)">×</button><input id="photo2" type="file" accept="image/*" hidden onchange="handlePhotoSelect(this,2)"></div></div><div class="muted" style="margin-top:5px">Fotoğraflar gönderilmeden önce küçültülür.</div></div>
@@ -450,7 +473,7 @@ function showSection(id){
     $('kaliteLockStatusText').textContent='Kalite Oturumu Açık';
   }
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.sec===id));
-  ['dis-talep-section','bakim-menu-section','planli-excel-section','electrical-section','manuals-section','form-section','pano-section','kalite-section','rapor-section','sts-section','tbts-section'].forEach(x=>$(x).classList.add('hidden'));
+  ['home-section','machine-history-section','dis-talep-section','bakim-menu-section','planli-excel-section','electrical-section','manuals-section','form-section','pano-section','kalite-section','rapor-section','sts-section','tbts-section'].forEach(x=>$(x).classList.add('hidden'));
   $(id).classList.remove('hidden');
   if(id==='pano-section'){renderTickets();syncIncremental(false);}
   if(id==='kalite-section'){renderKalite();syncIncremental(false);}
@@ -586,7 +609,8 @@ async function handleFormSubmit(e){
     const lokasyon=$('lokasyonInput').value.trim().toLocaleUpperCase('tr-TR'),bildiren=$('bildirenInput').value.trim().toLocaleUpperCase('tr-TR'),aciklama=$('aciklamaInput').value.trim();
     if(bildiren.length<4)throw new Error('Bildiren kişi adı en az 4 karakter olmalı.');
     if(!lokasyon||!aciklama)throw new Error('Lokasyon ve açıklama zorunludur.');
-    const ticket={id:Date.now()+'-'+Math.floor(Math.random()*10000),kayitNo:'ARZ-ATANIYOR',tarihStr:new Date().toLocaleString('tr-TR'),rawDate:new Date().toISOString(),lokasyon,bildiren,aciklama,fotograflar:tempPhotos.filter(Boolean),statu:'Bekliyor',ustalar:[],teknikNot:'',ilkMudahaleTarihi:null,kapanisTarihi:null,sureDakika:0,kaliteKontrol:{durum:'Yok',temizMi:null,zaman:null,zamanStr:'',onaylayan:''},islemGecmisi:[{rawTime:new Date().toISOString(),zaman:new Date().toLocaleString('tr-TR'),eylemYapan:'SİSTEM',islem:'Arıza bildirildi.'}]};
+    const ekipmanNo=$('ekipmanNoInput').value.trim();
+    const ticket={id:Date.now()+'-'+Math.floor(Math.random()*10000),kayitNo:'ARZ-ATANIYOR',tarihStr:new Date().toLocaleString('tr-TR'),rawDate:new Date().toISOString(),lokasyon,ekipmanNo,bildiren,aciklama,fotograflar:tempPhotos.filter(Boolean),statu:'Bekliyor',ustalar:[],teknikNot:'',ilkMudahaleTarihi:null,kapanisTarihi:null,sureDakika:0,kaliteKontrol:{durum:'Yok',temizMi:null,zaman:null,zamanStr:'',onaylayan:''},islemGecmisi:[{rawTime:new Date().toISOString(),zaman:new Date().toLocaleString('tr-TR'),eylemYapan:'SİSTEM',islem:'Arıza bildirildi.'}]};
     await createRemoteTicket(ticket);
     sendNotification('Yeni arıza bildirimi',ticket.kayitNo+' · '+ticket.lokasyon+' · '+ticket.bildiren+'\n'+ticket.aciklama,NTFY_TOPIC).then(ok=>{if(!ok)console.warn('Yeni arıza bildirimi gönderilemedi.');});
     upsertLocalTicket(ticket.remoteId,ticket,false);
@@ -664,11 +688,13 @@ function kaliteExcelDetay(t){
   return parts.join(' · ')||'—';
 }
 function renderTickets(){
+  if(window.updateBotsSummary)window.updateBotsSummary();
+  if(window.updateMachineHistory)window.updateMachineHistory();
   const c=$('ticketContainer');if(!c)return;c.innerHTML='';
   let list=arizaKayitlari.filter(t=>archiveMode?t.statu==='Tamamlandı':t.statu!=='Tamamlandı');
   const q=($('ticketSearch')?.value||'').toLocaleUpperCase('tr-TR');
   const sf=$('statusFilter')?.value||'ALL';
-  if(q)list=list.filter(t=>(t.kayitNo+' '+t.lokasyon+' '+t.bildiren+' '+t.aciklama+' '+(t.ustalar||[]).join(' ')+' '+(t.teknikNot||'')).toLocaleUpperCase('tr-TR').includes(q));
+  if(q)list=list.filter(t=>(t.kayitNo+' '+t.lokasyon+' '+(t.ekipmanNo||'')+' '+t.bildiren+' '+t.aciklama+' '+(t.ustalar||[]).join(' ')+' '+(t.teknikNot||'')).toLocaleUpperCase('tr-TR').includes(q));
   if(!archiveMode&&sf!=='ALL')list=list.filter(t=>t.statu===sf);
   if(!list.length){c.innerHTML='<div class="empty">'+(archiveMode?'Tamamlanan arıza yok.':'Açık arıza yok.')+'</div>';updateCounters();return;}
   list.forEach(t=>{
@@ -677,7 +703,7 @@ function renderTickets(){
     const hist=(t.islemGecmisi||[]).map(h=>`<div class="history-item"><strong>${escapeHTML(h.zaman||'')}</strong> · ${escapeHTML(h.eylemYapan||'SİSTEM')} · ${escapeHTML(h.islem||'')}</div>`).join('');
     const actions=ustaLoggedIn&&!archiveMode?`<div class="actions"><div class="row"><input id="usta-${escapeHTML(t.id)}" class="input" list="ustaHafiza" placeholder="Teknisyen ekle (en az 4 karakter)" oninput="formatUpper(this)" style="flex:1"><button class="btn small" onclick="addTechnician('${escapeHTML(t.id)}')">＋ Ekle</button></div><textarea id="not-${escapeHTML(t.id)}" placeholder="Teknik not / açıklama…"></textarea><div class="row"><button class="btn small" onclick="saveTechnicianNote('${escapeHTML(t.id)}')">Notu Kaydet</button></div><div class="row"><button class="btn small st-islem" onclick="updateTicketStatus('${escapeHTML(t.id)}','İşlemde')">İşlemde</button><button class="btn small st-parca" onclick="updateTicketStatus('${escapeHTML(t.id)}','Parça Bekliyor')">Parça Bekliyor</button><button class="btn small st-servis" onclick="updateTicketStatus('${escapeHTML(t.id)}','Servis Bekliyor')">Servis Bekliyor</button><button class="btn small st-tamam" onclick="updateTicketStatus('${escapeHTML(t.id)}','Tamamlandı')">Tamamla & Kapat</button></div></div>`:'';
     const archiveAction=ustaLoggedIn&&archiveMode?`<div class="actions"><button class="btn small primary" onclick="reopenTicket('${escapeHTML(t.id)}')">↶ Arızayı Yeniden Aç</button></div>`:'';
-    card.innerHTML=`<div class="ticket-head"><div class="ticket-id"><span class="ticket-title">${escapeHTML(t.lokasyon)}</span><span class="ticket-no">${escapeHTML(t.kayitNo)}</span></div><div class="ticket-state"><span class="badge ${badgeClass(t.statu)}">${escapeHTML(t.statu)}</span>${t.statu!=='Tamamlandı'?`<span class="age">⏱ ${fmtDur((Date.now()-new Date(t.rawDate))/60000)}</span>`:''}</div></div><div class="ticket-info">${escapeHTML(t.aciklama)}</div>${photos?`<div class="photos">${photos}</div>`:''}<div class="meta"><span>Bildiren: <strong>${escapeHTML(t.bildiren)}</strong></span><span>Açılış: ${escapeHTML(t.tarihStr)}</span><span>Teknisyenler: <strong>${escapeHTML((t.ustalar||[]).join(', ')||'Yok')}</strong></span><span>Kalite: <strong>${escapeHTML(kaliteLabel(t))}</strong></span>${t.sureDakika?`<span>Süre: <strong>${t.sureDakika} dk</strong></span>`:''}</div>${hist?`<details class="history"><summary>İşlem geçmişi (${(t.islemGecmisi||[]).length})</summary>${hist}</details>`:''}${actions||archiveAction}`;
+    card.innerHTML=`<div class="ticket-head"><div class="ticket-id"><span class="ticket-title">${escapeHTML(t.lokasyon)}${t.ekipmanNo?" · "+escapeHTML(t.ekipmanNo):""}</span><span class="ticket-no">${escapeHTML(t.kayitNo)}</span></div><div class="ticket-state"><span class="badge ${badgeClass(t.statu)}">${escapeHTML(t.statu)}</span>${t.statu!=='Tamamlandı'?`<span class="age">⏱ ${fmtDur((Date.now()-new Date(t.rawDate))/60000)}</span>`:''}</div></div><div class="ticket-info">${escapeHTML(t.aciklama)}</div>${photos?`<div class="photos">${photos}</div>`:''}<div class="meta"><span>Bildiren: <strong>${escapeHTML(t.bildiren)}</strong></span><span>Açılış: ${escapeHTML(t.tarihStr)}</span><span>Teknisyenler: <strong>${escapeHTML((t.ustalar||[]).join(', ')||'Yok')}</strong></span><span>Kalite: <strong>${escapeHTML(kaliteLabel(t))}</strong></span>${t.sureDakika?`<span>Süre: <strong>${t.sureDakika} dk</strong></span>`:''}</div>${hist?`<details class="history"><summary>İşlem geçmişi (${(t.islemGecmisi||[]).length})</summary>${hist}</details>`:''}${actions||archiveAction}`;
     c.appendChild(card);
   });
   updateCounters();
@@ -698,7 +724,7 @@ function renderKalite(){
   pending.forEach(t=>{
     const card=document.createElement('article');card.className='ticket';card.dataset.status=t.statu;
     const hist=(t.islemGecmisi||[]).map(h=>`<div class="history-item"><strong>${escapeHTML(h.zaman||'')}</strong> · ${escapeHTML(h.eylemYapan||'SİSTEM')} · ${escapeHTML(h.islem||'')}</div>`).join('');
-    card.innerHTML=`<div class="ticket-head"><div class="ticket-id"><span class="ticket-title">${escapeHTML(t.lokasyon)}</span><span class="ticket-no">${escapeHTML(t.kayitNo)} · Arıza Durumu: ${escapeHTML(t.statu)}</span></div><div class="ticket-state"><span class="badge">Kalite Onayı Bekliyor</span></div></div><div class="ticket-info">${escapeHTML(t.aciklama)}</div><div class="meta"><span>Bildiren: <strong>${escapeHTML(t.bildiren)}</strong></span><span>Teknisyenler: <strong>${escapeHTML((t.ustalar||[]).join(', ')||'Yok')}</strong></span>${t.teknikNot?`<span>Not: <strong>${escapeHTML(t.teknikNot)}</strong></span>`:''}</div>${hist?`<details class="history"><summary>İşlem geçmişi (${(t.islemGecmisi||[]).length})</summary>${hist}</details>`:''}<div class="actions"><div class="row"><button class="btn success" onclick="setKaliteOnay('${escapeHTML(t.id)}',true)">✓ Ortam Temiz / OK</button><button class="btn danger" onclick="setKaliteOnay('${escapeHTML(t.id)}',false)">✕ Temizlik Gerekli</button></div></div>`;
+    card.innerHTML=`<div class="ticket-head"><div class="ticket-id"><span class="ticket-title">${escapeHTML(t.lokasyon)}${t.ekipmanNo?" · "+escapeHTML(t.ekipmanNo):""}</span><span class="ticket-no">${escapeHTML(t.kayitNo)} · Arıza Durumu: ${escapeHTML(t.statu)}</span></div><div class="ticket-state"><span class="badge">Kalite Onayı Bekliyor</span></div></div><div class="ticket-info">${escapeHTML(t.aciklama)}</div><div class="meta"><span>Bildiren: <strong>${escapeHTML(t.bildiren)}</strong></span><span>Teknisyenler: <strong>${escapeHTML((t.ustalar||[]).join(', ')||'Yok')}</strong></span>${t.teknikNot?`<span>Not: <strong>${escapeHTML(t.teknikNot)}</strong></span>`:''}</div>${hist?`<details class="history"><summary>İşlem geçmişi (${(t.islemGecmisi||[]).length})</summary>${hist}</details>`:''}<div class="actions"><div class="row"><button class="btn success" onclick="setKaliteOnay('${escapeHTML(t.id)}',true)">✓ Ortam Temiz / OK</button><button class="btn danger" onclick="setKaliteOnay('${escapeHTML(t.id)}',false)">✕ Temizlik Gerekli</button></div></div>`;
     c.appendChild(card);
   });
 }
@@ -843,6 +869,7 @@ function exportToExcel(){
     'Kayıt No':t.kayitNo,
     'Bildirim Tarihi':t.tarihStr,
     'Lokasyon':t.lokasyon,
+    'Makine / Ekipman No':t.ekipmanNo||'',
     'Bildiren':t.bildiren,
     'Açıklama':t.aciklama,
     'Durum':t.statu,
@@ -858,6 +885,7 @@ function exportToExcel(){
   d.forEach(t=>(t.islemGecmisi||[]).forEach(h=>history.push({
     'Kayıt No':t.kayitNo,
     'Lokasyon':t.lokasyon,
+    'Makine / Ekipman No':t.ekipmanNo||'',
     'İşlem Tarihi':h.zaman||'',
     'İşlemi Yapan':h.eylemYapan||'',
     'İşlem / Açıklama':h.islem||''
@@ -894,5 +922,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
 <script src="docs.js?v=2"></script>
 <script src="workshop.js?v=2"></script>
 <script src="requests.js?v=1"></script>
+<script src="home.js?v=2"></script>
 </body>
 </html>
