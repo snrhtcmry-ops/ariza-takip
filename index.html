@@ -96,12 +96,12 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
     <div class="nav">
       <button class="navbtn active" data-sec="form-section" onclick="showSection('form-section')">＋ Arıza Bildir</button>
       <button class="navbtn" data-sec="bakim-menu-section" onclick="showSection('bakim-menu-section')">▤ Bakım Panosu</button>
-      <button class="navbtn" data-sec="dis-talep-section" onclick="showSection('dis-talep-section')">Arıza ve Bakım Dışı Talepler</button>
       <button class="navbtn" data-sec="kalite-section" onclick="showSection('kalite-section')">✓ Kalite <span id="kaliteBadgeCount" class="pill-count">0</span></button>
       <button class="navbtn" data-sec="sts-section" onclick="showSection('sts-section')">STS · Sipariş Takip</button>
       <button class="navbtn" data-sec="tbts-section" onclick="showSection('tbts-section')">DSTS · Dış Servis</button>
       <button class="navbtn" data-sec="rapor-section" onclick="handleReportNav()">▥ Rapor & Excel</button>
       <button class="navbtn" onclick="openSettings()">⚙ Bağlantı</button>
+          <button class="navbtn" data-sec="dis-talep-section" onclick="showSection('dis-talep-section')">Arıza ve Bakım Dışı Talepler</button>
     </div>
   </header>
   <div id="connectionStatus" class="statusline warn">Veritabanı bağlantısı kontrol ediliyor…</div>
@@ -893,5 +893,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
 </script>
 <script src="docs.js?v=2"></script>
 <script src="workshop.js?v=2"></script>
+<script src="requests.js?v=1"></script>
 </body>
 </html>
