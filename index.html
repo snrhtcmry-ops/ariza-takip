@@ -95,7 +95,7 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
     </div>
     <div class="nav">
       <button class="navbtn active" data-sec="form-section" onclick="showSection('form-section')">＋ Arıza Bildir</button>
-      <button class="navbtn" data-sec="pano-section" onclick="showSection('pano-section')">▤ Bakım Panosu</button>
+      <button class="navbtn" data-sec="bakim-menu-section" onclick="showSection('bakim-menu-section')">▤ Bakım Panosu</button>
       <button class="navbtn" data-sec="kalite-section" onclick="showSection('kalite-section')">✓ Kalite <span id="kaliteBadgeCount" class="pill-count">0</span></button>
       <button class="navbtn" data-sec="rapor-section" onclick="handleReportNav()">▥ Rapor & Excel</button>
       <button class="navbtn" onclick="openSettings()">⚙ Bağlantı</button>
@@ -103,6 +103,15 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
   </header>
   <div id="connectionStatus" class="statusline warn">Veritabanı bağlantısı kontrol ediliyor…</div>
 
+  <section id="bakim-menu-section" class="card hidden">
+    <div class="card-title">Bakım Panosu · Menü</div>
+    <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn" onclick="showSection('pano-section')">Arıza Bildirimleri</button>
+      <a class="btn" href="https://github.com/snrhtcmry-ops/ariza-takip/tree/main/ELEKTR%C4%B0K%20PROJELER%C4%B0%20VE%20%C5%9EEMALARI" target="_blank" rel="noopener">Elektrik Projeleri ve Şemaları</a>
+      <a class="btn" href="https://github.com/snrhtcmry-ops/ariza-takip/tree/main/SERV%C4%B0S%20MANUELLER%C4%B0" target="_blank" rel="noopener">Servis Manüelleri</a>
+      <a class="btn" href="https://github.com/snrhtcmry-ops/ariza-takip/tree/main/PLANLI%20BAKIM%20TABLOLARI%20EXCEL" target="_blank" rel="noopener">Planlı Bakım Listesi Excel</a>
+    </div>
+  </section>
   <section id="form-section" class="card">
     <div class="card-title">Yeni Arıza Bildirimi</div>
     <form id="arizaForm" onsubmit="handleFormSubmit(event)">
@@ -115,7 +124,8 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
   </section>
 
   <section id="pano-section" class="card hidden">
-    <p><a class="btn small" href="https://github.com/snrhtcmry-ops/ariza-takip/tree/main/ELEKTR%C4%B0K%20PROJELER%C4%B0%20VE%20%C5%9EEMALARI" target="_blank" rel="noopener">Elektrik Projeleri ve Şemaları</a></p>
+    <button class="btn small" onclick="showSection('bakim-menu-section')">← Bakım Menüsü</button>
+
     <div class="card-title"><span>Bakım Yönetim Panosu</span><div class="row"><button class="btn small" onclick="syncAll(true)">↻ Yenile</button><button id="panelSoundBtn" class="btn small" onclick="testPanelSound()">🔕 Sesli Uyarı Kapalı</button><button class="btn small" onclick="toggleUstaLock()"><span id="lockStatusText">Bakımcı Girişi</span></button></div></div>
     <div class="group"><label for="currentActor">İşlemi yapan teknisyen (isteğe bağlı; boşsa eklenen teknisyen adı kullanılır)</label><input id="currentActor" class="input" list="ustaHafiza" placeholder="Kendi adınızı yazabilirsiniz" oninput="formatUpper(this)"><datalist id="ustaHafiza"></datalist></div>
     <div class="counter-grid" id="counterGrid"><button class="counter c-bekliyor" data-st="Bekliyor" onclick="setStatusFilter('Bekliyor')"><span>Bekliyor</span><strong id="countBekliyor">0</strong></button><button class="counter c-islem" data-st="İşlemde" onclick="setStatusFilter('İşlemde')"><span>İşlemde</span><strong id="countIslemde">0</strong></button><button class="counter c-parca" data-st="Parça Bekliyor" onclick="setStatusFilter('Parça Bekliyor')"><span>Parça Bekliyor</span><strong id="countParca">0</strong></button><button class="counter c-servis" data-st="Servis Bekliyor" onclick="setStatusFilter('Servis Bekliyor')"><span>Servis Bekliyor</span><strong id="countServis">0</strong></button><button class="counter c-tamam" data-st="Tamamlandı" onclick="setStatusFilter('Tamamlandı')"><span>Tamamlandı</span><strong id="countTamam">0</strong></button></div>
@@ -402,7 +412,7 @@ function showSection(id){
     $('kaliteLockStatusText').textContent='Kalite Oturumu Açık';
   }
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.sec===id));
-  ['form-section','pano-section','kalite-section','rapor-section'].forEach(x=>$(x).classList.add('hidden'));
+  ['bakim-menu-section','form-section','pano-section','kalite-section','rapor-section'].forEach(x=>$(x).classList.add('hidden'));
   $(id).classList.remove('hidden');
   if(id==='pano-section'){renderTickets();syncIncremental(false);}
   if(id==='kalite-section'){renderKalite();syncIncremental(false);}
