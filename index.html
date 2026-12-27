@@ -704,6 +704,18 @@ function renderTickets(){
     const actions=ustaLoggedIn&&!archiveMode?`<div class="actions"><div class="row"><input id="usta-${escapeHTML(t.id)}" class="input" list="ustaHafiza" placeholder="Teknisyen ekle (en az 4 karakter)" oninput="formatUpper(this)" style="flex:1"><button class="btn small" onclick="addTechnician('${escapeHTML(t.id)}')">＋ Ekle</button></div><textarea id="not-${escapeHTML(t.id)}" placeholder="Teknik not / açıklama…"></textarea><div class="row"><button class="btn small" onclick="saveTechnicianNote('${escapeHTML(t.id)}')">Notu Kaydet</button></div><div class="row"><button class="btn small st-islem" onclick="updateTicketStatus('${escapeHTML(t.id)}','İşlemde')">İşlemde</button><button class="btn small st-parca" onclick="updateTicketStatus('${escapeHTML(t.id)}','Parça Bekliyor')">Parça Bekliyor</button><button class="btn small st-servis" onclick="updateTicketStatus('${escapeHTML(t.id)}','Servis Bekliyor')">Servis Bekliyor</button><button class="btn small st-tamam" onclick="updateTicketStatus('${escapeHTML(t.id)}','Tamamlandı')">Tamamla & Kapat</button></div></div>`:'';
     const archiveAction=ustaLoggedIn&&archiveMode?`<div class="actions"><button class="btn small primary" onclick="reopenTicket('${escapeHTML(t.id)}')">↶ Arızayı Yeniden Aç</button></div>`:'';
     card.innerHTML=`<div class="ticket-head"><div class="ticket-id"><span class="ticket-title">${escapeHTML(t.lokasyon)}${t.ekipmanNo?" · "+escapeHTML(t.ekipmanNo):""}</span><span class="ticket-no">${escapeHTML(t.kayitNo)}</span></div><div class="ticket-state"><span class="badge ${badgeClass(t.statu)}">${escapeHTML(t.statu)}</span>${t.statu!=='Tamamlandı'?`<span class="age">⏱ ${fmtDur((Date.now()-new Date(t.rawDate))/60000)}</span>`:''}</div></div><div class="ticket-info">${escapeHTML(t.aciklama)}</div>${photos?`<div class="photos">${photos}</div>`:''}<div class="meta"><span>Bildiren: <strong>${escapeHTML(t.bildiren)}</strong></span><span>Açılış: ${escapeHTML(t.tarihStr)}</span><span>Teknisyenler: <strong>${escapeHTML((t.ustalar||[]).join(', ')||'Yok')}</strong></span><span>Kalite: <strong>${escapeHTML(kaliteLabel(t))}</strong></span>${t.sureDakika?`<span>Süre: <strong>${t.sureDakika} dk</strong></span>`:''}</div>${hist?`<details class="history"><summary>İşlem geçmişi (${(t.islemGecmisi||[]).length})</summary>${hist}</details>`:''}${actions||archiveAction}`;
+    const historyRow=document.createElement('div');historyRow.className='row';
+    const historyBtn=document.createElement('button');historyBtn.type='button';historyBtn.className='btn small';
+    historyBtn.textContent='Makine Geçmişi';historyBtn.onclick=()=>window.openHistoryForTicket(t.id);historyRow.append(historyBtn);
+    const numberBtn=document.createElement('button');numberBtn.type='button';numberBtn.className='btn small';
+    numberBtn.textContent=t.ekipmanNo?'Ekipman No Düzenle':'Ekipman No Ekle';
+    numberBtn.onclick=async()=>{
+      const value=prompt('Makine / ekipman numarası',t.ekipmanNo||'');
+      if(value===null||!value.trim()||value.trim()===t.ekipmanNo)return;
+      try{await mutateTicket(t.id,fresh=>{fresh.ekipmanNo=value.trim();addHistory(fresh,'KULLANICI','Makine / ekipman numarası güncellendi: '+value.trim());});}
+      catch(err){alert(err.message)}
+    };
+    historyRow.append(numberBtn);card.append(historyRow);
     c.appendChild(card);
   });
   updateCounters();
@@ -922,6 +934,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
 <script src="docs.js?v=2"></script>
 <script src="workshop.js?v=2"></script>
 <script src="requests.js?v=1"></script>
-<script src="home.js?v=2"></script>
+<script src="home.js?v=3"></script>
 </body>
 </html>
