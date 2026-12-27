@@ -13,8 +13,12 @@
         ['ordered','Sipariş tarihi','autoDate',true],
         ['leadTime','Termin süresi (gün)','number'],
         ['delivered','Teslim edilen miktar','number'],
+        ['receiver','Teslim alan kişi','text'],
         ['received','Teslim tarihi','date'],
-        ['status','Durum','select',true,['Teklif veya onay bekliyor','Sipariş verildi','Kısmi teslim','Teslim alındı','İptal']],
+        ['dispatchNo','İrsaliye no','text'],
+        ['receiptNo','Fiş no','text'],
+        ['invoiceNo','Fatura no','text'],
+        ['status','Durum','select',true,['Teklif veya onay bekliyor','Sipariş verildi','Teslimat bekleniyor','Teslim alındı','İptal']],
         ['description','Ek açıklama','textarea']
       ]
     },
@@ -60,22 +64,84 @@
   }
   const transitions={
     'Teklif veya onay bekliyor':['Sipariş verildi','İptal'],
+    'Teslimat bekleniyor':['Teslim alındı','İptal'],
     'Teklif bekliyor':['Teklif veya onay bekliyor','İptal'],
     'Yönetici onayı bekliyor':['Teklif veya onay bekliyor','İptal'],
     'Yönetici onaylandı':['Sipariş verildi','İptal'],
     'Hazırlanıyor':['Teklif veya onay bekliyor','Sipariş verildi','İptal'],
-    'Sipariş verildi':['Kısmi teslim','Teslim alındı','İptal'],
+    'Sipariş verildi':['Teslimat bekleniyor','Kısmi teslim','Teslim alındı','İptal'],
     'Kısmi teslim':['Kısmi teslim','Teslim alındı'],
     'Teslim alındı':[], 'İptal':[]
   };
   function isOverdue(r){
     const due=dueDate(r);
-    return ['Sipariş verildi','Kısmi teslim'].includes(r.status)&&!!due&&due<today();
+    return ['Sipariş verildi','Teslimat bekleniyor','Kısmi teslim'].includes(r.status)&&!!due&&due<today();
   }
   function addHistory(record,from,to){
     if(from===to)return record.history||{};
     const id=Date.now()+'-'+Math.random().toString(36).slice(2,9);
     return {...(record.history||{}),[id]:{from:from||'Yeni kayıt',to,at:Date.now()}};
+  }
+  function orderStage(status){
+    if(status==='İptal')return -1;
+    if(status==='Teslim alındı')return 3;
+    if(['Teslimat bekleniyor','Kısmi teslim'].includes(status))return 2;
+    if(status==='Sipariş verildi')return 1;
+    return 0;
+  }
+  function progress(status){
+    const box=element('div',null,'order-progress'),stage=orderStage(status);
+    if(stage<0){box.textContent='İptal';return box}
+    ['Teklif / onay','Sipariş verildi','Teslimat bekleniyor','Teslim alındı'].forEach((label,i)=>{
+      const step=element('div',null,'order-step '+(i<stage?'passed':i===stage?'current':''));
+      step.append(element('span',i<stage?'✓':String(i+1)),element('small',label));box.append(step);
+    });
+    return box;
+  }
+  async function placeOrder(id){
+    if(!confirm('Sipariş verildi olarak işaretlensin mi?'))return;
+    try{
+      const ref=firebaseDb.ref(modules.sts.d.path+'/'+id);
+      const result=await ref.transaction(r=>{
+        if(!r||orderStage(r.status)>0||r.status==='İptal')return;
+        const history=addHistory(r,r.status,'Sipariş verildi');
+        const next={...r,history};
+        return {...next,status:'Teslimat bekleniyor',history:addHistory(next,'Sipariş verildi','Teslimat bekleniyor'),updatedAt:Date.now()};
+      });
+      if(!result.committed)alert('Sipariş durumu değişmiş. Listeyi kontrol edin.');
+    }catch(err){alert('Durum güncellenemedi: '+err.message)}
+  }
+  function receiveOrder(id){
+    const m=modules.sts,r=m.records[id];if(!r)return;
+    dialog.replaceChildren();
+    const form=element('form'),grid=element('div',null,'workshop-grid'),inputs={};
+    form.append(element('h2',number(m.d,r.number)+' · Teslim al'));
+    for(const [key,label,type,required] of [
+      ['receiver','Teslim alan kişi','text',true],['received','Teslim tarihi','date',true],
+      ['dispatchNo','İrsaliye no','text',false],['receiptNo','Fiş no','text',false],['invoiceNo','Fatura no','text',false]
+    ]){
+      const l=element('label',label+(required?' *':'')),input=element('input');
+      input.type=type;input.required=required;input.value=r[key]||(key==='received'?today():'');
+      if(key==='received'&&r.ordered)input.min=r.ordered;
+      inputs[key]=input;l.append(input);grid.append(l);
+    }
+    const actions=element('div',null,'workshop-actions'),save=element('button','Teslimi kaydet','btn primary');save.type='submit';
+    actions.append(button('Vazgeç','btn',()=>dialog.close()),save);form.append(grid,actions);dialog.append(form);
+    form.onsubmit=async e=>{
+      e.preventDefault();save.disabled=true;
+      try{
+        const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));
+        if(!values.receiver||!values.received||values.received<(r.ordered||''))throw Error('Teslim alan kişi ve geçerli teslim tarihi gerekli.');
+        const result=await firebaseDb.ref(m.d.path+'/'+id).transaction(current=>{
+          if(!current||!['Teslimat bekleniyor','Sipariş verildi','Kısmi teslim'].includes(current.status))return;
+          return {...current,...values,delivered:current.quantity||current.delivered||'',status:'Teslim alındı',
+            history:addHistory(current,current.status,'Teslim alındı'),updatedAt:Date.now()};
+        });
+        if(!result.committed)throw Error('Sipariş durumu değişmiş. Listeyi kontrol edin.');
+        dialog.close();
+      }catch(err){alert('Teslim kaydedilemedi: '+err.message)}finally{save.disabled=false}
+    };
+    dialog.showModal();
   }
   const modules = {};
   const anchor = document.getElementById('form-section');
@@ -94,6 +160,14 @@
     .workshop-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
     .workshop-grid label{display:flex;flex-direction:column;gap:5px}.workshop-grid .full{grid-column:1/-1}
     .workshop-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    .order-progress{display:flex;min-width:270px;margin:8px 0}
+    .order-step{position:relative;flex:1;text-align:center;color:#64748b;font-size:12px}
+    .order-step:not(:last-child)::after{content:'';position:absolute;top:12px;left:60%;width:80%;height:3px;background:#cbd5e1}
+    .order-step.passed:not(:last-child)::after{background:#16805d}
+    .order-step span{position:relative;z-index:1;display:block;width:25px;height:25px;line-height:25px;border-radius:50%;background:#e2e8f0;margin:0 auto 4px}
+    .order-step.passed span{background:#16805d;color:white}
+    .order-step.current span{background:#1264b2;color:white}
+    .order-step small{display:block;padding:0 3px}
     @media(max-width:520px){.workshop-grid{grid-template-columns:1fr}}
   `;
   document.head.append(style);
@@ -122,6 +196,7 @@
   }
   function render(key) {
     const m=modules[key],d=m.d;
+    const columns=d.fields.filter(f=>key==='sts'?['item','vendor','ordered','status'].includes(f[0]):f[0]!=='notes');
     const all=Object.entries(m.records);
     const q=m.search.value.toLocaleLowerCase('tr-TR'),f=m.filter.value;
     const list=all.filter(([id,r])=>
@@ -133,7 +208,8 @@
     if(!list.length){m.tableWrap.append(element('p','Gösterilecek kayıt yok.'));return}
     const table=element('table'),head=element('thead'),hr=element('tr');
     hr.append(element('th',d.singular+' no'));
-    for(const f of d.fields.filter(f=>f[0]!=='notes'))hr.append(element('th',f[1]));
+    for(const f of columns)hr.append(element('th',f[1]));
+    if(key==='sts')hr.append(element('th','Süreç'));
     if(key==='sts'){hr.append(element('th','Tahmini teslim'),element('th','Kalan miktar'))}
     else hr.append(element('th','Serviste geçen gün'));
     if(d.materialImage)hr.append(element('th','Malzeme resmi'));
@@ -142,7 +218,8 @@
     const body=element('tbody');
     for(const [id,r] of list){
       const tr=element('tr');tr.append(element('td',number(d,r.number)));
-      for(const [k,,type] of d.fields.filter(f=>f[0]!=='notes'))tr.append(element('td',['date','autoDate'].includes(type)?date(r[k]):r[k]??'—'));
+      for(const [k,,type] of columns)tr.append(element('td',['date','autoDate'].includes(type)?date(r[k]):r[k]??'—'));
+      if(key==='sts'){const cell=element('td');cell.append(progress(r.status));tr.append(cell)}
       if(key==='sts'){
         tr.append(element('td',date(dueDate(r))+(isOverdue(r)?' · Gecikti':'')));
         const remaining=r.quantity!==''&&r.quantity!=null?Math.max(0,Number(r.quantity)-Number(r.delivered||0)):null;
@@ -164,10 +241,13 @@
       }
       const td=element('td');
       if(key==='sts'){
+        if(orderStage(r.status)===0)td.append(button('Sipariş verildi','btn primary',()=>placeOrder(id)));
+        if(['Teslimat bekleniyor','Sipariş verildi','Kısmi teslim'].includes(r.status))td.append(button('Teslim al','btn primary',()=>receiveOrder(id)));
         td.append(button('Excel','btn',()=>exportExcel(key,id)));
         td.append(button('Yazdır','btn',()=>printOrder(id)));
       }
-      td.append(button('Düzenle','btn',()=>edit(key,id)));tr.append(td);body.append(tr);
+      if(key!=='sts'||!['Teslim alındı','İptal'].includes(r.status))td.append(button('Düzenle','btn',()=>edit(key,id)));
+      tr.append(td);body.append(tr);
     }
     table.append(body);m.tableWrap.append(table);
   }
@@ -265,6 +345,7 @@
     const form=element('form'),title=element('h2',r?number(d,r.number)+' · Düzenle':'Yeni '+d.singular);
     const grid=element('div',null,'workshop-grid'),inputs={};
     for(const [k,label,type,required,options] of d.fields){
+      if(key==='sts'&&['delivered','receiver','received','dispatchNo','receiptNo','invoiceNo'].includes(k))continue;
       const l=element('label',label+(required?' *':''),type==='textarea'?'full':'');
       const input=element(type==='textarea'?'textarea':type==='select'?'select':'input');
       if(type==='select')for(const s of (key==='sts'&&k==='status'&&r?[r.status,...(transitions[r.status]||[])]:options))input.append(element('option',s));
@@ -276,7 +357,7 @@
       if(type==='autoDate')input.value=r?.[k]||today();
       else if(r)input.value=r[k]??'';
       else if(type==='date'&&['sent','ordered'].includes(k))input.value=today();
-      if(key==='sts'&&k==='status'&&!r){input.value='Teklif veya onay bekliyor';input.disabled=true}
+      if(key==='sts'&&k==='status'){input.value=r?.status||'Teklif veya onay bekliyor';input.disabled=true}
       if(key==='sts'&&k==='delivered'&&!r){input.value='';input.disabled=true}
       inputs[k]=input;l.append(input);grid.append(l);
     }
@@ -331,16 +412,11 @@
       e.preventDefault();save.disabled=true;
       try{
         const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));
-        if(key==='sts'&&!r)values.status='Teklif veya onay bekliyor';
+        if(key==='sts')values.status=r?.status||'Teklif veya onay bekliyor';
         if(d.fields.some(f=>f[0]==='ordered'))values.ordered=r?.ordered||today();
         if(key==='sts'){
-          const quantity=Number(values.quantity),delivered=Number(values.delivered||0);
-          if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(delivered)||delivered<0||delivered>quantity)throw Error('Teslim miktarı toplam miktarı aşamaz.');
-          if(r&&values.status!==r.status&&!(transitions[r.status]||[]).includes(values.status))throw Error('Bu durum geçişi yapılamaz.');
-          if(values.status==='Kısmi teslim'&&(delivered<=0||delivered>=quantity))throw Error('Kısmi teslim için teslim edilen miktarı girin.');
-          if(values.status==='Teslim alındı')values.delivered=String(quantity);
-          if(!['Kısmi teslim','Teslim alındı'].includes(values.status)&&delivered>0)throw Error('Teslim miktarı için kısmi veya tam teslim durumunu seçin.');
-          if(!['Kısmi teslim','Teslim alındı'].includes(values.status)&&values.received)throw Error('Teslim tarihi için teslim durumunu seçin.');
+          const quantity=Number(values.quantity),delivered=Number(r?.delivered||0);
+          if(!Number.isFinite(quantity)||quantity<=0||delivered>quantity)throw Error('Miktar geçersiz.');
         }
         if(values.received&&values.received<(values.sent||values.ordered||''))throw Error('Dönüş/teslim tarihi başlangıç tarihinden önce olamaz.');
         if(key==='tbts'&&values.received&&values.status!=='Teslim alındı')throw Error('Dönüş tarihi için durum Teslim alındı olmalıdır.');
