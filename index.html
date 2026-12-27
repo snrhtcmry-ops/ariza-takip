@@ -97,6 +97,8 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
       <button class="navbtn active" data-sec="form-section" onclick="showSection('form-section')">＋ Arıza Bildir</button>
       <button class="navbtn" data-sec="bakim-menu-section" onclick="showSection('bakim-menu-section')">▤ Bakım Panosu</button>
       <button class="navbtn" data-sec="kalite-section" onclick="showSection('kalite-section')">✓ Kalite <span id="kaliteBadgeCount" class="pill-count">0</span></button>
+      <button class="navbtn" data-sec="sts-section" onclick="showSection('sts-section')">STS · Sipariş Takip</button>
+      <button class="navbtn" data-sec="tbts-section" onclick="showSection('tbts-section')">DSTS · Dış Servis</button>
       <button class="navbtn" data-sec="rapor-section" onclick="handleReportNav()">▥ Rapor & Excel</button>
       <button class="navbtn" onclick="openSettings()">⚙ Bağlantı</button>
     </div>
@@ -444,7 +446,7 @@ function showSection(id){
     $('kaliteLockStatusText').textContent='Kalite Oturumu Açık';
   }
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.sec===id));
-  ['bakim-menu-section','planli-excel-section','electrical-section','manuals-section','form-section','pano-section','kalite-section','rapor-section'].forEach(x=>$(x).classList.add('hidden'));
+  ['bakim-menu-section','planli-excel-section','electrical-section','manuals-section','form-section','pano-section','kalite-section','rapor-section','sts-section','tbts-section'].forEach(x=>$(x).classList.add('hidden'));
   $(id).classList.remove('hidden');
   if(id==='pano-section'){renderTickets();syncIncremental(false);}
   if(id==='kalite-section'){renderKalite();syncIncremental(false);}
@@ -886,5 +888,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
 });
 </script>
 <script src="docs.js?v=2"></script>
+<script src="workshop.js?v=1"></script>
 </body>
 </html>
