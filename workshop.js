@@ -26,6 +26,7 @@
       title: 'DSTS · Dış Servis Takip Sistemi', section: 'tbts-section', path: 'workshopRepairs', prefix: 'T',
       singular: 'Talep', fields: [
         ['item','Cihaz / Ekipman adı','text',true],
+        ['equipmentNo','Makine / Ekipman No','text'],
         ['description','Tamir/Bakım Açıklaması','textarea',true],
         ['vendor','Gönderilen firma','text',true],
         ['sent','Gidiş tarihi','date',true],
