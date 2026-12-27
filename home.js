@@ -19,11 +19,11 @@
     const faults=typeof arizaKayitlari==='undefined'?[]:arizaKayitlari
       .filter(r=>matches(r.lokasyon,r.ekipmanNo)).map(r=>({
         type:'Arıza',name:r.lokasyon,no:r.ekipmanNo,ref:r.kayitNo,status:r.statu,
-        text:r.aciklama,time:r.rawDate
+        text:r.aciklama,time:r.rawDate,closed:r.kapanisTarihi,note:r.teknikNot,events:r.islemGecmisi||[]
       }));
     const services=serviceRecords.filter(r=>matches(r.item,r.equipmentNo)).map(r=>({
       type:'Dış servis',name:r.item,no:r.equipmentNo,ref:'T-'+String(r.number||'').padStart(5,'0'),
-      status:r.status,text:r.description,time:r.sent
+      status:r.status,text:r.description,time:r.sent,closed:r.received,note:r.notes
     }));
     const rows=[...faults,...services].sort((a,b)=>(Date.parse(b.time)||0)-(Date.parse(a.time)||0));
     if(!rows.length){target.textContent='Eşleşen kayıt bulunamadı.';return}
@@ -34,11 +34,31 @@
       const meta=document.createElement('p'),d=new Date(r.time);
       meta.textContent=[Number.isNaN(d.getTime())?'':d.toLocaleDateString('tr-TR'),r.status].filter(Boolean).join(' · ');
       const desc=document.createElement('p');desc.textContent=r.text||'';
-      card.append(title,meta,desc);target.append(card);
+      card.append(title,meta,desc);
+      if(r.note){const note=document.createElement('p');note.textContent='Not: '+r.note;card.append(note)}
+      if(r.closed){const closed=document.createElement('p');const d=new Date(r.closed);closed.textContent='Tamamlanma / dönüş: '+(Number.isNaN(d.getTime())?r.closed:d.toLocaleDateString('tr-TR'));card.append(closed)}
+      if(r.events?.length){
+        const details=document.createElement('details'),summary=document.createElement('summary');
+        summary.textContent='İşlem geçmişi';details.append(summary);
+        for(const event of r.events){
+          const line=document.createElement('p');
+          line.textContent=[event.zaman,event.eylemYapan,event.islem].filter(Boolean).join(' · ');
+          details.append(line);
+        }
+        card.append(details);
+      }
+      target.append(card);
     }
   }
   window.updateMachineHistory=renderMachineHistory;
   window.openMachineHistory=()=>{showSection('machine-history-section');renderMachineHistory()};
+  window.openHistoryForTicket=id=>{
+    const ticket=arizaKayitlari.find(t=>String(t.id)===String(id));
+    if(!ticket)return;
+    showSection('machine-history-section');
+    document.getElementById('machine-history-search').value=ticket.ekipmanNo||ticket.lokasyon||'';
+    renderMachineHistory();
+  };
   document.getElementById('machine-history-search')?.addEventListener('input',renderMachineHistory);
   window.updateBotsSummary=()=>{
     if(typeof arizaKayitlari!=='undefined')put('home-fault-count',arizaKayitlari.filter(t=>t.statu!=='Tamamlandı').length);
