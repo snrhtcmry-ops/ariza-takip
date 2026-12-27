@@ -96,6 +96,7 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
     <div class="nav">
       <button class="navbtn active" data-sec="form-section" onclick="showSection('form-section')">＋ Arıza Bildir</button>
       <button class="navbtn" data-sec="bakim-menu-section" onclick="showSection('bakim-menu-section')">▤ Bakım Panosu</button>
+      <button class="navbtn" data-sec="dis-talep-section" onclick="showSection('dis-talep-section')">Arıza ve Bakım Dışı Talepler</button>
       <button class="navbtn" data-sec="kalite-section" onclick="showSection('kalite-section')">✓ Kalite <span id="kaliteBadgeCount" class="pill-count">0</span></button>
       <button class="navbtn" data-sec="sts-section" onclick="showSection('sts-section')">STS · Sipariş Takip</button>
       <button class="navbtn" data-sec="tbts-section" onclick="showSection('tbts-section')">DSTS · Dış Servis</button>
@@ -145,6 +146,9 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
     <div class="card-title">Servis Manüelleri</div>
     <button class="btn small" onclick="showSection('bakim-menu-section')">← Bakım Menüsü</button>
     <div id="manuals-files" style="margin-top:16px"></div>
+  </section>
+  <section id="dis-talep-section" class="card hidden">
+    <div class="card-title">Arıza ve Bakım Dışı Talepler</div>
   </section>
   <section id="form-section" class="card">
     <div class="card-title">Yeni Arıza Bildirimi</div>
@@ -446,7 +450,7 @@ function showSection(id){
     $('kaliteLockStatusText').textContent='Kalite Oturumu Açık';
   }
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.sec===id));
-  ['bakim-menu-section','planli-excel-section','electrical-section','manuals-section','form-section','pano-section','kalite-section','rapor-section','sts-section','tbts-section'].forEach(x=>$(x).classList.add('hidden'));
+  ['dis-talep-section','bakim-menu-section','planli-excel-section','electrical-section','manuals-section','form-section','pano-section','kalite-section','rapor-section','sts-section','tbts-section'].forEach(x=>$(x).classList.add('hidden'));
   $(id).classList.remove('hidden');
   if(id==='pano-section'){renderTickets();syncIncremental(false);}
   if(id==='kalite-section'){renderKalite();syncIncremental(false);}
