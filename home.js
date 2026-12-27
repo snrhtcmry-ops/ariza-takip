@@ -8,6 +8,38 @@
   `;
   document.head.append(style);
   const put=(id,value)=>{const e=document.getElementById(id);if(e)e.textContent=String(value)};
+  let serviceRecords=[];
+  function renderMachineHistory(){
+    const input=document.getElementById('machine-history-search'),target=document.getElementById('machine-history-results');
+    if(!input||!target)return;
+    const q=input.value.trim().toLocaleUpperCase('tr-TR');
+    target.replaceChildren();
+    if(!q){target.textContent='Makine / ekipman adı veya numarası girin.';return}
+    const matches=(...values)=>values.join(' ').toLocaleUpperCase('tr-TR').includes(q);
+    const faults=typeof arizaKayitlari==='undefined'?[]:arizaKayitlari
+      .filter(r=>matches(r.lokasyon,r.ekipmanNo)).map(r=>({
+        type:'Arıza',name:r.lokasyon,no:r.ekipmanNo,ref:r.kayitNo,status:r.statu,
+        text:r.aciklama,time:r.rawDate
+      }));
+    const services=serviceRecords.filter(r=>matches(r.item,r.equipmentNo)).map(r=>({
+      type:'Dış servis',name:r.item,no:r.equipmentNo,ref:'T-'+String(r.number||'').padStart(5,'0'),
+      status:r.status,text:r.description,time:r.sent
+    }));
+    const rows=[...faults,...services].sort((a,b)=>(Date.parse(b.time)||0)-(Date.parse(a.time)||0));
+    if(!rows.length){target.textContent='Eşleşen kayıt bulunamadı.';return}
+    for(const r of rows){
+      const card=document.createElement('div');card.style.cssText='border:1px solid #ccd7e3;border-radius:9px;padding:12px;margin:10px 0';
+      const title=document.createElement('strong');
+      title.textContent=[r.type,r.name,r.no,r.ref].filter(Boolean).join(' · ');
+      const meta=document.createElement('p'),d=new Date(r.time);
+      meta.textContent=[Number.isNaN(d.getTime())?'':d.toLocaleDateString('tr-TR'),r.status].filter(Boolean).join(' · ');
+      const desc=document.createElement('p');desc.textContent=r.text||'';
+      card.append(title,meta,desc);target.append(card);
+    }
+  }
+  window.updateMachineHistory=renderMachineHistory;
+  window.openMachineHistory=()=>{showSection('machine-history-section');renderMachineHistory()};
+  document.getElementById('machine-history-search')?.addEventListener('input',renderMachineHistory);
   window.updateBotsSummary=()=>{
     if(typeof arizaKayitlari!=='undefined')put('home-fault-count',arizaKayitlari.filter(t=>t.statu!=='Tamamlandı').length);
   };
@@ -22,7 +54,10 @@
       ['otherRequests','home-request-count',()=>true]
     ];
     for(const [path,id,include] of sources){
-      firebaseDb.ref(path).on('value',snap=>put(id,Object.values(snap.val()||{}).filter(include).length),()=>put(id,'—'));
+      firebaseDb.ref(path).on('value',snap=>{
+        const rows=Object.values(snap.val()||{});put(id,rows.filter(include).length);
+        if(path==='workshopRepairs'){serviceRecords=rows;renderMachineHistory()}
+      },()=>put(id,'—'));
     }
   }
   connect();const timer=setInterval(()=>{connect();if(attached)clearInterval(timer)},1500);
