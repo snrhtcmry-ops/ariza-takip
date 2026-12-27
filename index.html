@@ -790,16 +790,21 @@ async function updateTicketStatus(id,status){
       if(status!=='Bekliyor'&&!t.ilkMudahaleTarihi)t.ilkMudahaleTarihi=now.toISOString();
       t.statu=status;
       if(note)t.teknikNot=note;
-      if(status==='Tamamlandı'){t.kapanisTarihi=now.toISOString();t.sureDakika=Math.max(1,Math.round((now-new Date(t.rawDate))/60000));}
-      t.kaliteKontrol={durum:'Bekliyor',temizMi:null,zaman:now.toISOString(),zamanStr:now.toLocaleString('tr-TR'),onaylayan:''};
-      addHistory(t,actor,`Durum "${status}" oldu. Kalite kontrol bildirildi.${note?' Not: '+note:''}`);
+      if(status==='Tamamlandı'){
+        t.kapanisTarihi=now.toISOString();t.sureDakika=Math.max(1,Math.round((now-new Date(t.rawDate))/60000));
+        t.kaliteKontrol={durum:'Bekliyor',temizMi:null,zaman:now.toISOString(),zamanStr:now.toLocaleString('tr-TR'),onaylayan:''};
+      }
+      addHistory(t,actor,'Durum: '+status+(status==='Tamamlandı'?' · Kalite kontrolü bekleniyor.':'')+(note?' · Not: '+note:''));
       if(!t.ustalar.includes(actor))t.ustalar.push(actor);
     });
-    const kaliteMesaj=`${updated.kayitNo} · ${updated.lokasyon}\nYeni Durum: ${status}\nTeknisyen: ${actor}${note?'\nNot: '+note:''}`;
-    sendNotification('Kalite Temizlik Kontrolü Gerekli',kaliteMesaj,kaliteNtfyTopic).then(ok=>{if(!ok)console.warn('Kalite ntfy bildirimi gönderilemedi.');});
-    alert('Güncellendi. Kalite kontrol ekranına ve ntfy kanalına bildirim gönderildi.');
+    if(status==='Tamamlandı'){
+      const message=updated.kayitNo+' · '+updated.lokasyon+'\nTeknisyen: '+actor+'\nÇözüm: '+note;
+      sendNotification('Kalite Temizlik Kontrolü Gerekli',message,kaliteNtfyTopic).then(ok=>{if(!ok)console.warn('Kalite bildirimi gönderilemedi.');});
+      alert('Arıza tamamlandı. Kalite kontrolü bekleniyor.');
+    }else alert('Arıza durumu güncellendi.');
   }catch(e){alert(e.message);}
 }
+
 async function setKaliteOnay(id,temizMi){
   if(!kaliteLoggedIn){alert('Kalite şifresi ile giriş yapın.');return;}
   const actor=($('kaliteActor')?.value||'').trim().toLocaleUpperCase('tr-TR')||'KALİTE';
@@ -818,7 +823,7 @@ async function setKaliteOnay(id,temizMi){
     alert(temizMi?'Ortam temiz (OK) olarak kaydedildi.':'Temizlik gerekli olarak kaydedildi.');
   }catch(e){alert(e.message);}
 }
-async function reopenTicket(id){const actor=currentActorFor(id);if(actor.length<4){alert('Yeniden açmak için işlemi yapan teknisyen adını girin.');return;}if(!confirm('Bu tamamlanmış arıza yeniden aktif duruma alınsın mı?'))return;try{await mutateTicket(id,t=>{t.statu='Bekliyor';t.kapanisTarihi=null;t.sureDakika=0;addHistory(t,actor,'Tamamlanan arıza yeniden açıldı.');if(!t.ustalar.includes(actor))t.ustalar.push(actor);});switchArchiveTab(false);alert('Arıza yeniden açıldı.');}catch(e){alert(e.message);}}
+async function reopenTicket(id){const actor=currentActorFor(id);if(actor.length<4){alert('Yeniden açmak için işlemi yapan teknisyen adını girin.');return;}if(!confirm('Bu tamamlanmış arıza yeniden aktif duruma alınsın mı?'))return;try{await mutateTicket(id,t=>{t.statu='Bekliyor';t.kapanisTarihi=null;t.sureDakika=0;t.kaliteKontrol={durum:'Yok',temizMi:null,zaman:null,zamanStr:'',onaylayan:''};addHistory(t,actor,'Tamamlanan arıza yeniden açıldı.');if(!t.ustalar.includes(actor))t.ustalar.push(actor);});switchArchiveTab(false);alert('Arıza yeniden açıldı.');}catch(e){alert(e.message);}}
 
 function openModal(src){$('modalImg').src=src;$('imageModal').classList.remove('hidden')}function closeModal(){$('imageModal').classList.add('hidden');$('modalImg').src='';}
 function monthKey(t){const d=new Date(t.rawDate);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;}
