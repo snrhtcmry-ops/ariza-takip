@@ -107,8 +107,8 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
     <div class="card-title">Bakım Panosu · Menü</div>
     <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
       <button class="btn" onclick="showSection('pano-section')">Arıza Bildirimleri</button>
-      <a class="btn" href="https://github.com/snrhtcmry-ops/ariza-takip/tree/main/ELEKTR%C4%B0K%20PROJELER%C4%B0%20VE%20%C5%9EEMALARI" target="_blank" rel="noopener">Elektrik Projeleri ve Şemaları</a>
-      <a class="btn" href="https://github.com/snrhtcmry-ops/ariza-takip/tree/main/SERV%C4%B0S%20MANUELLER%C4%B0" target="_blank" rel="noopener">Servis Manüelleri</a>
+      <button class="btn" onclick="openDocumentList('electrical')">Elektrik Projeleri ve Şemaları</button>
+      <button class="btn" onclick="openDocumentList('manuals')">Servis Manüelleri</button>
       <button class="btn" onclick="showSection('planli-excel-section')">Planlı Bakım Listesi Excel</button>
     </div>
   </section>
@@ -133,6 +133,16 @@ textarea{resize:vertical;min-height:92px}.input:focus,select:focus,textarea:focu
       <a class="btn" style="display:block;text-align:left;margin:8px 0" href="./PLANLI%20BAKIM%20EXCEL/Tuz_Havuzu_ve_Tuzlu_Su_Hazirlama_Tanklari_Aylik_Bakim_Kontrol_Formu-v5.xlsx" download="Tuz_Havuzu_ve_Tuzlu_Su_Hazirlama_Tanklari_Aylik_Bakim_Kontrol_Formu-v5.xlsx">📥 Tuz Havuzu ve Tuzlu Su Hazirlama Tanklari Aylik Bakim Kontrol Formu-v5</a>
       <a class="btn" style="display:block;text-align:left;margin:8px 0" href="./PLANLI%20BAKIM%20EXCEL/X-RAY_Aylik_Bakim_Kontrol_Listesi.xlsx" download="X-RAY_Aylik_Bakim_Kontrol_Listesi.xlsx">📥 X-RAY Aylik Bakim Kontrol Listesi</a>
     </div>
+  </section>
+  <section id="electrical-section" class="card hidden">
+    <div class="card-title">Elektrik Projeleri ve Şemaları</div>
+    <button class="btn small" onclick="showSection('bakim-menu-section')">← Bakım Menüsü</button>
+    <div id="electrical-files" style="margin-top:16px"></div>
+  </section>
+  <section id="manuals-section" class="card hidden">
+    <div class="card-title">Servis Manüelleri</div>
+    <button class="btn small" onclick="showSection('bakim-menu-section')">← Bakım Menüsü</button>
+    <div id="manuals-files" style="margin-top:16px"></div>
   </section>
   <section id="form-section" class="card">
     <div class="card-title">Yeni Arıza Bildirimi</div>
@@ -434,7 +444,7 @@ function showSection(id){
     $('kaliteLockStatusText').textContent='Kalite Oturumu Açık';
   }
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.sec===id));
-  ['bakim-menu-section','planli-excel-section','form-section','pano-section','kalite-section','rapor-section'].forEach(x=>$(x).classList.add('hidden'));
+  ['bakim-menu-section','planli-excel-section','electrical-section','manuals-section','form-section','pano-section','kalite-section','rapor-section'].forEach(x=>$(x).classList.add('hidden'));
   $(id).classList.remove('hidden');
   if(id==='pano-section'){renderTickets();syncIncremental(false);}
   if(id==='kalite-section'){renderKalite();syncIncremental(false);}
@@ -875,5 +885,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }
 });
 </script>
+<script src="docs.js"></script>
 </body>
 </html>
