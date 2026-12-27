@@ -6,7 +6,7 @@
     if(!response.ok)throw Error('Dosya listesi alınamadı ('+response.status+'). Daha sonra tekrar deneyin.');
     const manifest=await response.json();
     if(!Array.isArray(manifest[key]))throw Error('Klasör listesi okunamadı.');
-    return manifest[key].filter(name=>typeof name==='string'&&/\.pdf$/i.test(name)&&!name.split('/').includes('..'))
+    return manifest[key].filter(name=>typeof name==='string'&&(key==='manuals'?/\.(pdf|xlsx)$/i:/\.pdf$/i).test(name)&&!name.split('/').includes('..'))
       .map(name=>({name:name.split('/').pop(),path:folders[key]+'/'+name}));
   }
   window.openDocumentList=async key=>{
@@ -17,7 +17,7 @@
     try{
       const files=(await listFiles(key)).sort((a,b)=>a.path.localeCompare(b.path,'tr'));
       target.replaceChildren();
-      if(!files.length){target.textContent='Henüz PDF dosyası eklenmedi.';return}
+      if(!files.length){target.textContent='Henüz dosya eklenmedi.';return}
       for(const file of files){
         const link=document.createElement('a');
         link.className='btn';

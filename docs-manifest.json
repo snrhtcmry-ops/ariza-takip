@@ -1,4 +1,14 @@
 {
   "electrical": [],
-  "manuals": []
+  "manuals": [
+    "SCHNEİDER ATV12.pdf",
+    "Abb ACS310_modbus_parametre.pdf",
+    "ATV312-Turkce-Programlama-Klavuzu.pdf",
+    "danfoss vlt fc51.pdf",
+    "DELTA_VFD-E_SERISI_HIZ_KONTROL_CiHAZI_KULLANIM_KLAVUZU.pdf",
+    "sch ATV12_User_Manual_TR.pdf",
+    "Schneider ATV Sürücü Parametre Ayarları.xlsx",
+    "VFD-EL-W Sensorless Vector Control Compact Drive.pdf",
+    "YASKAWA_V1000_TURKCE_KULLANMA_KLAVUZU.pdf"
+  ]
 }
